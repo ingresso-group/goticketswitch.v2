@@ -1,4 +1,4 @@
-version: 2
+version: 2.1
 jobs:
   test:
     docker:
@@ -27,7 +27,6 @@ jobs:
           command: bash <(curl -s https://codecov.io/bash) -t "172993e7-77a9-4aad-a9ef-6319b1a2d51d" || echo "Coverage not reported"
 
 workflows:
-  version: 2
   test:
     jobs:
       - test
