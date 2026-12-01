@@ -14,7 +14,7 @@
             "number_available": 6,
             "percentage_saving": 0,
             "price_band_code": "A/pool",
-            "price_band_description" : "TEST PB1",
+            "price_band_desc" : "TEST PB1",
             "sale_seatprice": 50,
             "sale_surcharge": 5,
             "possible_discounts": {
@@ -60,7 +60,7 @@
             "number_available": 6,
             "percentage_saving": 0,
             "price_band_code": "B/pool",
-            "price_band_description" : "TEST PB2",
+            "price_band_desc" : "TEST PB2",
             "sale_seatprice": 40,
             "sale_surcharge": 5
           }
@@ -81,7 +81,7 @@
             "number_available": 6,
             "percentage_saving": 0,
             "price_band_code": "A/pool",
-            "price_band_description" : "TEST PB3",
+            "price_band_desc" : "TEST PB3",
             "sale_seatprice": 35,
             "sale_surcharge": 5
           },
@@ -96,7 +96,7 @@
             "number_available": 6,
             "percentage_saving": 0,
             "price_band_code": "B/pool",
-            "price_band_description" : "TEST PB4",
+            "price_band_desc" : "TEST PB4",
             "sale_seatprice": 30,
             "sale_surcharge": 5
           }

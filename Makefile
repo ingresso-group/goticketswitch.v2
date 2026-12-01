@@ -6,7 +6,7 @@ GOOS=linux
 setup:
 	go install github.com/kyoh86/richgo@latest
 	go install github.com/jstemmer/go-junit-report@latest
-	go install golang.org/x/tools/cmd/goimports@latest
+	go install golang.org/x/tools/cmd/goimports@v0.12.0  # newer x/tools needs a newer Go than CI's 1.19
 
 .PHONY: fmt
 fmt:
