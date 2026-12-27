@@ -2,7 +2,6 @@ package ticketswitch
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -136,18 +135,15 @@ func TestDo_post(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "/f13/events.v1", r.URL.Path)
-			assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
+			assert.Equal(t, "application/x-www-form-urlencoded", r.Header.Get("Content-Type"))
+			assert.Equal(t, "page=1", r.URL.RawQuery)
 			assert.Equal(t, "en-GB", r.Header.Get("Accept-Language"))
 			assert.Equal(t, "Basic ZnJlZF9mbGludHN0b25lOnlhYmFkYWJhZG9v", r.Header.Get("Authorization"))
 			assert.Equal(t, "postid", r.Header.Get("x-request-id"))
-			assert.Equal(t, "37", r.Header.Get("Content-Length"))
+			const expected = "foo=bar+%26+baz&lol=beans%2B%3D"
+			assert.Equal(t, int64(len(expected)), r.ContentLength)
 			body, err := io.ReadAll(r.Body)
 			if assert.Nil(t, err) {
-				expected := `{
-  "foo": "bar",
-  "lol": "beans"
-}
-`
 				assert.Equal(t, expected, string(body))
 			}
 		}))
@@ -160,7 +156,8 @@ func TestDo_post(t *testing.T) {
 	}
 
 	client := NewClient(config)
-	req := NewRequest("POST", "events.v1", map[string]string{"foo": "bar", "lol": "beans"})
+	req := NewRequest("POST", "events.v1", map[string]string{"foo": "bar & baz", "lol": "beans+="})
+	req.Values.Set("page", "1")
 	ctx := SetSessionTrackingID(context.Background(), "postid")
 	resp, err := client.Do(ctx, req)
 
@@ -172,6 +169,24 @@ func TestDo_post(t *testing.T) {
 
 	if assert.Nil(t, err) {
 		assert.Equal(t, 200, resp.StatusCode)
+	}
+}
+
+func TestDo_post_custom_body(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "application/json", r.Header.Get("Content-Type"))
+		body, err := io.ReadAll(r.Body)
+		if assert.NoError(t, err) {
+			assert.JSONEq(t, `{"count":2}`, string(body))
+		}
+	}))
+	defer server.Close()
+
+	client := NewClient(&Config{BaseURL: server.URL, User: "bill", Password: "hahaha"})
+	req := NewRequest(http.MethodPost, "events.v1", map[string]int{"count": 2})
+	resp, err := client.Do(context.Background(), req)
+	if assert.NoError(t, err) {
+		resp.Body.Close()
 	}
 }
 
@@ -1344,7 +1359,10 @@ func TestMakeReservation(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "/f13/reserve.v1", r.URL.Path)
-			r.ParseForm()
+			assert.NoError(t, r.ParseForm())
+			assert.Equal(t, "6IF-B1S", r.PostForm.Get("perf_id"))
+			assert.Equal(t, "C/pool", r.PostForm.Get("price_band_code"))
+			assert.Equal(t, "CHILD", r.PostForm.Get("disc2"))
 			w.Write(reservationJSON)
 		}))
 	defer server.Close()
@@ -1461,12 +1479,8 @@ func TestReleaseReservation_success(t *testing.T) {
 		func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "/f13/release.v1", r.URL.Path)
 			assert.Equal(t, http.MethodPost, r.Method)
-			var inputs map[string]interface{}
-			decoder := json.NewDecoder(r.Body)
-			if err := decoder.Decode(&inputs); err != nil {
-				t.Fatal(err)
-			}
-			assert.Equal(t, "4df498e9-2daa-4393-a6bb-cc3dfefa7cc1", inputs["transaction_uuid"])
+			assert.NoError(t, r.ParseForm())
+			assert.Equal(t, "4df498e9-2daa-4393-a6bb-cc3dfefa7cc1", r.PostForm.Get("transaction_uuid"))
 			w.Write([]byte(`{"released_ok": true}`))
 		}))
 	defer server.Close()
@@ -1559,12 +1573,9 @@ func TestMakePurchase_success(t *testing.T) {
 		func(w http.ResponseWriter, r *http.Request) {
 			assert.Equal(t, "/f13/purchase.v1", r.URL.Path)
 			assert.Equal(t, http.MethodPost, r.Method)
-			var inputs map[string]interface{}
-			decoder := json.NewDecoder(r.Body)
-			if err2 := decoder.Decode(&inputs); err2 != nil {
-				t.Fatal(err2)
-			}
-			assert.Equal(t, "4df498e9-2daa-4393-a6bb-cc3dfefa7cc1", inputs["transaction_uuid"])
+			assert.NoError(t, r.ParseForm())
+			assert.Equal(t, "4df498e9-2daa-4393-a6bb-cc3dfefa7cc1", r.PostForm.Get("transaction_uuid"))
+			assert.Equal(t, "a+b@example.com", r.PostForm.Get("email_address"))
 			w.Write(data)
 		}))
 	defer server.Close()
@@ -1577,6 +1588,7 @@ func TestMakePurchase_success(t *testing.T) {
 	client := NewClient(config)
 	params := &MakePurchaseParams{
 		TransactionUUID: "4df498e9-2daa-4393-a6bb-cc3dfefa7cc1",
+		Customer:        Customer{EmailAddress: "a+b@example.com"},
 	}
 	result, err := client.MakePurchase(context.Background(), params)
 	if assert.Nil(t, err) {
