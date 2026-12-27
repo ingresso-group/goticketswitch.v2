@@ -133,7 +133,7 @@ func (client *Client) Do(ctx context.Context, req *Request) (resp *http.Response
 
 	var body io.Reader
 	if req.Body != nil {
-		data, err2 := marshal(req.Body)
+		data, contentType, err2 := req.encodeBody()
 		if err2 != nil {
 			return nil, err2
 		}
@@ -141,7 +141,7 @@ func (client *Client) Do(ctx context.Context, req *Request) (resp *http.Response
 			fmt.Printf("\nrequest.body:\n%s\n", string(data))
 		}
 		body = bytes.NewBuffer(data)
-		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Content-Type", contentType)
 	}
 
 	r, err := http.NewRequest(req.Method, u.String(), body)
